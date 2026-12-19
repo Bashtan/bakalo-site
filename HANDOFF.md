@@ -1,6 +1,6 @@
 # Bakalo Site — Handoff & Context Document
 
-_Last updated: 2026-12-15 (session 15) — this copy is on branch `experiment/us-institutional-redesign`; sections below marked "Experiment" describe that branch, everything else describes production (`main`)._
+_Last updated: 2026-12-19 (session 16) — the institutional redesign is live on production; this file describes `main`._
 
 ---
 
@@ -163,19 +163,24 @@ npx wrangler pages deploy . \
 
 ---
 
-## Site Sections (nav order)
+## Site Sections (page order)
 
-| Section | ID | Notes |
-|---------|----|-------|
-| Home | `#home` | Hero with portrait photo (two-column), name, subtitle, 3 CTA buttons |
-| About | `#about` | Skills list, background text |
-| Research | `#research` | Articles grid with 4 category filter tabs + featured article block |
-| Implementation & Recognition | `#implementation` | Evidence cards with 6 category filter tabs |
-| Professional Engagement | `#engagement` | Engagement cards with 6 category filter tabs |
-| Proposed Endeavor | `#endeavor` | NIW petition summary, 4 pillars (dark section) |
-| Research Profiles | `#profiles` | 5 platform cards with official Simple Icons SVGs (SSRN, Scholar, ORCID, ResearchGate, LinkedIn) |
-| Research Impact | `#impact` | Vanilla JS (no framework). 01 Research Visibility: a single Google Scholar card (citations, h-index, i10, "View profile ↗") + one ApexCharts area chart "Google Scholar Citations Over Time" (auto-hides when `profile_stats_history` is empty — **currently empty in prod**, enter data via admin → Edit Stats → "Add Historical Year Data"). 02 Academic Recognition: bordered list of 7 entries from `research-impact.json` — a **featured** first row for the JDMFID Founding Advisory Board appointment (effective date, role, journal name linked to the journal's public Editorial Team page, short summary, and "Official Letter" / "Certificate" PDF buttons from `assets/documents/`), then 6 standard rows (Clarivate™, Taylor & Francis, Conference Presenter, Peer-Reviewed Publications, DOI Publications, SSRN Top Papers). 03 Research Output (5 connected boxes). 04 Academic Presence (profile link list). Quote block. SSRN/RG/ORCID metric cards + charts were removed from the public page (admin Edit Stats + D1 schema still hold their data) |
-| Contact | `#contact` | Email + LinkedIn + location |
+Nav: **Home** · **Research & Impact ▾** (Research Impact, Academic Recognition, Research Library, Research Profiles, Implementation & Recognition) · **U.S. Research & Impact ▾** (Proposed Endeavor, Professional Engagement) · **About** · **Contact** button. The phone menu shows the same groups.
+
+| Section | ID | Surface | Notes |
+|---------|----|---------|-------|
+| Home | `#home` | dark | Name, headline, body, 3 CTAs, portrait; credential strip (Independent Researcher, JDMFID, ORCID, SSRN) |
+| Research Impact | `#impact` | dark | 01 bento: Google Scholar citations (count-up + since-2021 meter), h-index, i10, library-by-field tile (rows filter the library), chart tile (hidden while `profile_stats_history` is empty) |
+| Academic Recognition | `#recognition` | light | 02 JDMFID flagship card with PDF buttons, 6 recognition links; 03 Research Output (DOI/SSRN counts live from the library); 04 Academic Presence; quote |
+| Research | `#research` | light | Featured paper split card, sliding field filter, 11 supporting-study cards |
+| Research Profiles | `#profiles` | dark | 5 platform cards with live stats |
+| Implementation & Recognition | `#implementation` | light | Evidence ledger, 6 rows + "Show all 28" |
+| Proposed Endeavor | `#endeavor` | dark | Kicker "U.S. Research & Impact"; three text columns, 4 numbered pillars, closing line |
+| Professional Engagement | `#engagement` | light | Engagement ledger, 6 rows + "Show all 11" |
+| About | `#about` | light | Bio, memberships, competencies, CAMBA role |
+| Contact | `#contact` | dark | Email + Copy Email (toast), Location, LinkedIn, ORCID, SSRN |
+
+> **No visa-petition labels in public copy.** Since 2026-12-19 the page carries no "EB-2", "NIW" or "National Interest Waiver" in visible text, meta tags or aria-labels; the second nav group is "U.S. Research & Impact". `test/page-guards.test.js › public copy` fails if one comes back.
 
 ---
 
@@ -184,7 +189,7 @@ npx wrangler pages deploy . \
 - **Trigger:** Triple-click the `BAKALO` logo in the nav bar — opens JWT login modal
 - **Login:** `bakalo.science@gmail.com` / (password — ask client)
 - **Capabilities:** Add/edit/delete articles, evidence entries, engagement entries
-- **Logout:** "Logout" button in the Research section header when logged in
+- **Logout:** "Log out" button in the Research section header when logged in
 - **Token storage:** JWT stored in `localStorage` under `ib_jwt`; expires per server setting
 
 ---
@@ -264,52 +269,44 @@ Fields: `title`, `category`, `description`, `organization`, `year`, `evidence_ur
 
 ## Design Tokens
 
+Two layers, both in the `<style>` block of `index.html`.
+
 ```css
---accent:   #b8935a   /* gold — primary accent, labels, buttons */
---accent-lt:#d4aa72   /* lighter gold — used on dark backgrounds */
---accent-dk:#8a6a3a   /* darker gold for small text on white (5:1) — the accent is only 2.9:1 there; used by the document buttons */
---hairline:rgba(200,192,176,0.5) /* ultra-subtle border for white cards */
---meta:     #6d6660   /* warm gray for metadata labels (AA on cream) */
---paper:    #f5f2ec   /* warm off-white — main background */
---light:    #ede8df   /* cream — alternate section background */
---navy:     #0e0e0e   /* near-black — headings, hero */
---slate:    #7a7468   /* muted — secondary text, nav links */
---border:   #c8c0b0   /* warm grey — card borders, dividers */
+/* raw palette (:root) — never used directly by components */
+--ob-0:#0B0D10  --ob-1:#12151B  --ob-2:#161A22  --ob-3:#1D222C   /* obsidian: page, band, card, card hover */
+--iv-0:#F7F5F0  --iv-1:#FFFFFF  --iv-2:#EFECE4                   /* ivory: page, card, sunken */
+--gold:#B8935A       /* decoration only — 2.6:1 on ivory, not for text */
+--gold-lum:#DCC08B   /* text/accents on obsidian, 9:1+ */
+--gold-deep:#76562A  /* text/accents on ivory, 5.7:1+ */
 ```
 
-Typography: `Cormorant Garamond` (body/headings) + `DM Mono` (UI labels, metadata)
+`[data-surface="dark"]` / `[data-surface="light"]` map the palette to semantic tokens: `--bg --card --card-hi --fg --fg-2 --fg-3 --line --line-2 --accent --accent-line --spot --spot-line --glass --shadow`. `data-tone="1"` selects each surface's second background. **Components use only the semantic tokens**; that is what keeps every text colour ≥ 4.5:1 when a block sits on either surface (`test/page-guards.test.js` checks the ratios).
 
-> **Do not** switch to a navy/blue palette — client explicitly reverted to warm gold (confirmed 2026-05-11).
+Typography: `Cormorant Garamond` (display, `-0.02…-0.03em` tracking), `Inter` (body), `DM Mono` (dates, IDs, tags). Figures use `font-variant-numeric: lining-nums tabular-nums` — with tabular alone Cormorant falls back to old-style digits.
+
+> Gold stays the accent colour. The client approved the obsidian/ivory system on 2026-12-19; the 2026-05-11 instruction not to move to a navy/blue palette still applies.
 
 ---
 
-## Experiment: US institutional redesign
+## Site design (institutional redesign — live since 2026-12-19)
 
-Branch `experiment/us-institutional-redesign`, staging `https://experiment-us-institutional.bakalo-capital.pages.dev`. **Not merged, not in production.** `index.html` is rebuilt; everything else in the repo is untouched except this file and `test/page-guards.test.js`. Still one file, vanilla, no build.
+Rebuilt `index.html`, still one file, vanilla HTML/CSS/JS, no build, deployed from the repo root. Tokens and section order are above.
 
-**Tokens.** Two layers. `:root` holds the raw palette: obsidian `--ob-0…3` (`#0B0D10 #12151B #161A22 #1D222C`), ivory `--iv-0…2` (`#F7F5F0 #FFFFFF #EFECE4`), gold `--gold #B8935A` (decoration only, 2.6:1 on ivory), `--gold-lum #DCC08B` (text on dark, 9:1+), `--gold-deep #76562A` (text on light, 5.7:1+). `[data-surface="dark|light"]` maps them to semantic tokens (`--bg --card --fg --fg-2 --fg-3 --line --line-2 --accent --accent-line --spot --glass`); `data-tone="1"` picks the second background of each. **Components must use only the semantic tokens** — that is what keeps contrast correct when a block moves between surfaces.
-Type: Cormorant Garamond (display), Inter (body), DM Mono (dates, ids, tags). Figures need `lining-nums tabular-nums`: with tabular alone Cormorant falls back to old-style digits.
+**Behaviour map (script sections).** REVEAL · FILTER TABS (sliding pill) · RESEARCH LIBRARY (one fetch, filters repaint from memory, FLIP animation) · LEDGERS (6 rows, button opens all; print always includes all) · RESEARCH IMPACT (`setKpi` count-up, ApexCharts loaded only if history exists) · NAVIGATION (scroll-spy, 1px progress, `nav` takes the surface of the section behind it) · POINTER SPOTLIGHT (mouse only) · COPY EMAIL + TOAST. Login, admin forms and the stats editor are unchanged from before the redesign. The triple-click login hangs on `nav a img`; replacing the logo image breaks it silently.
 
-**Section order** (surfaces alternate): home · impact (01 bento) · `#recognition` (02 JDMFID flagship, 03 output, 04 presence) · research · profiles · implementation · endeavor · engagement · about · contact. All old anchors still work; `#recognition` is new.
+**Motion** lives inside `@media (prefers-reduced-motion: no-preference)`; with reduced motion everything is static and visible at once.
 
-**Behaviour map (script sections).** REVEAL · FILTER TABS (sliding pill) · RESEARCH LIBRARY (one fetch, filters repaint from memory, FLIP animation) · LEDGERS (6 rows, button opens all; print always includes all) · RESEARCH IMPACT (`setKpi` count-up, ApexCharts loaded only if history exists) · NAVIGATION (scroll-spy, progress, `nav` takes the surface of the section behind it) · POINTER SPOTLIGHT · COPY EMAIL + TOAST. Login, admin forms and the stats editor are carried over from `main` unchanged. The triple-click login still hangs on `nav a img`.
-
-**Trade-offs to know about**
-- Page order changed (Impact and Recognition now follow the hero; About sits before Contact).
-- Article tags are no longer on the cards (the brief's card layout has none); they remain on the featured paper and in the data.
-- "Research Output" shows live counts for DOI and SSRN papers (taken from the library). The other three lines have no figure in `research-impact.json`, so they show text only instead of "—". Type a number into `researchOutput[].value` and it appears.
-- Hero copy is the existing paragraph split into a headline and a body. The gold italic words in headings are gone.
-- Loading placeholders use heights measured from today's content (CSS "LOADING" block). If the number of articles changes a lot, re-measure or slow connections will see a small jump.
-- `startViewTransition` was not used: it would freeze the page and break the nav's blur during each filter change. Cards animate with the Web Animations API instead.
-
-**Merging later:** `index.html` is a full rewrite, so any change made to it on `main` in the meantime has to be ported by hand.
+**Trade-offs**
+- Article tags appear only on the featured paper (they remain in the data and the admin form).
+- "Research Output": DOI and SSRN counts come live from the library; the other three lines have no figure in `research-impact.json` and show text only. Type a number into `researchOutput[].value` and it appears.
+- Loading placeholders reserve heights measured from today's content (CSS "LOADING" block). If the number of articles or evidence rows changes a lot, re-measure or slow connections will see a small jump.
+- `startViewTransition` is not used (it froze the page and broke the nav blur); cards animate with the Web Animations API.
 
 ---
 
 ## Pending Work
 
 ### High priority
-- [ ] **US institutional redesign — on staging, awaiting side-by-side review.** See "Experiment: US institutional redesign" above. Do not merge without explicit approval.
 - [ ] **Deploy-folder exposure — reviewed 2026-10-03; mitigation explicitly DECLINED by the user.** `wrangler pages deploy .` publishes the whole project folder (non-site files such as docs, SQL, scripts, tests and client materials are reachable by URL, including on preview and old deployments) and the GitHub repo is public. The options that were presented (allowlisted deploy dir, credential rotation, repo privacy / history scrub) were all declined. **Leave the admin password, repo visibility and deploy architecture exactly as they are, and do not re-propose unless the user asks.** Meanwhile: never put secrets or credentials into files inside this folder.
 - [ ] **Research articles data cleanup — PAUSED; pick up next session.** Tier 1 is applied to production (see the 2026-10-03 session row). Nothing is in flight and there is no uncommitted work. Remaining, in order: (1) client answers to the open questions in that row; (2) decide on Tier 2 (impact-area tags / featured description / trims) and Tier 3 (DOI link format) — SQL is ready in `docs/data-fixes/2026-10-03-articles/` (apply with `npx wrangler d1 execute bakalo-db --remote --file=<file> --yes`; they assume the Tier 1 state); (3) optional front-end hardening (treat `'#'`/non-http as no link, hide 'View Article' when it duplicates SSRN/DOI, show the featured block on every category tab, enforce a single featured row in the API).
 - [ ] **Point custom domain** — `ivanbakalo.com` DNS is not yet pointed to Cloudflare Pages
@@ -322,6 +319,8 @@ Type: Cormorant Garamond (display), Inter (body), DM Mono (dates, ids, tags). Fi
 - [ ] **Article sort order control** — currently newest-first; a sort dropdown would be useful with 10+ articles
 
 ### Low priority / nice to have
+- [ ] **Two similar nav labels** — "Research & Impact" and "U.S. Research & Impact" sit side by side; consider renaming one if visitors find them hard to tell apart.
+- [ ] **`fix/llms-txt` (unmerged) still says "National Interest Waiver (NIW)"** in three places; reword before merging it.
 - [ ] **Dark mode toggle** — dark hero and endeavor sections exist; a full-site dark mode would be a CSS variable swap
 - [ ] **Review moderation** — admin approval before visitor reviews appear
 - [ ] **Export/import articles as JSON** — backup and cross-device migration utility
@@ -372,4 +371,5 @@ Always diff against the previous version before starting new work to identify up
 | 2026-10-05 | **Nav logo rounding + mobile sideways-scroll fix** (branch `fix/logo-transparency`; **approved by the user after checking it on a phone, merged fast-forward into `main` and shipped to production 2026-10-05**; the push needed a one-off push-guard bypass authorized by the user for that push only; branch deleted afterwards, its preview deployment URL still resolves — see the 'Previews outlive their branch' note) — **(1) Logo.** The header logo is an `<img>` whose `src` is a base64 **JPEG** (mislabelled `image/png`, 1094×362, no alpha) with a black background baked in; it clashes with the light glass nav and cannot be made transparent with CSS/SVG. A pure-CSS text recreation (serif B + BAKALO + subtitle, bronze gradient) was built and verified, then **discarded by the user**; the original image was restored via `git revert` and softened with `border-radius: 12px` on `.nav-logo-wrap img` (picked from a 0/6/8/10/12/16px comparison over cream and the dark hero: 8px still looks boxy next to the capsule nav, 16px makes a full capsule). **Gotcha for any future logo change:** the admin triple-click login is bound to `document.querySelector('nav a img')` — if the `<img>` is ever replaced, rebind it or admin login silently breaks (there is no visible login link). **(2) Sideways scroll on phones — the real cause was bigger than first reported.** Auditing a local copy with production data injected (iframe harness at exact widths) showed the page overflowed at *every* width below ~407px (17px at 390, 32px at 375, 47px at 360, 87px at 320), not just 28px at 320–340. Main cause: the 'Metrics last updated' pill (`.impact-last-updated`, `white-space: nowrap`, 359px wide — the session-11 label sizing made it wider); second: `.articles-grid` forced `minmax(300px, 1fr)`. Fix: the pill now wraps (`max-width: 100%`, nowrap removed) and the grid uses `minmax(min(300px, 100%), 1fr)`. Re-audited 280–430px: 0px overflow at every width. The earlier 'mobile layout is 407px wide' readings in this file's history were this same bug. 77 tests green. |
 | 2026-10-07 | **JDMFID Founding Advisory Board appointment added to Academic Recognition** (branch `feature/jdmfid-recognition`; **approved by the user after reviewing staging (layout, mobile buttons, PDFs), merged fast-forward into `main` and shipped to production 2026-10-07**; the push needed a one-off push-guard bypass authorized by the user for that push only; branch deleted afterwards, its preview URL still resolves — see the 'Previews outlive their branch' note) — client supplied two PDFs (Official Appointment Letter, Certificate of Appointment); both were read and the role title, journal name and effective date (23 July 2026) checked against them before writing copy. **Assets:** copied byte-for-byte (sha256-verified) into new `assets/documents/` under their original filenames; the repo has no `public/` dir (deploy root is `.`), so that path was not used. **Data:** new first entry in `research-impact.json` → `recognition` with the optional fields `featured`, `subtitleUrl`, `date`, `description`, `documents[{label,title,url}]` (documented in a `_recognition` key). Summary copy deliberately mirrors the letter's qualifiers ("advisory role… where relevant, professional assessment of research in financial stability, systemic risk, banking regulation and stress testing"). The journal name links to `dependencemodelling.org/editorial-team`, the journal's public page that lists the appointment (checked live 2026-10-07). **UI:** `renderFeaturedRecognition()` + rosette icon (`IMPACT_RECOG_ICONS.jdmfid_advisory_board`, same #d4aa72 monoline style) + `.impact-recog-row--featured` (3px gold accent bar, faint warm tint, 1.3rem serif role title, mono date kicker, italic journal name with hairline gold underline) + `.impact-recog-doc` pill ghost buttons (mono caps, `--accent-dk` text 5:1, hover tint + gold border, focus-visible ring, `aria-label` "… (PDF, opens in a new tab)", `target=_blank rel=noopener`); non-featured rows render exactly as before. **Responsive** (measured at 18 widths, 280–1440px; 0px page overflow at every width): buttons beside the text above 900px, under it (aligned with the text column) at 601–900px, full-width ≥40px tap targets at ≤600px; labels may wrap below ~300px. Narrowest realistic phone is 280px (folded Galaxy Fold); 240px is out of scope. **Tests:** new `test/research-impact-data.test.js` (4 tests) — document URLs must be `/assets/documents/*.pdf`, exist in the repo and start with `%PDF-`; unique ids; at most one featured entry; external links https. Mutation-checked (hidden PDF and wrong path both fail it). 81 tests green (77 + 4). **Verified locally** on the wrangler dev server with the real JSON: featured row first of 7, both PDFs served as `application/pdf` with exact byte sizes (76,262 / 70,934), no console errors. **Standing rule:** keep this entry's wording within the source documents' own wording (the role is advisory; assessment is offered "where relevant") — do not escalate it to reviewer/editor language. |
 | 2026-07-08 | Streamlined metrics + rebuilt Academic Recognition (same branch) — client wants Google Scholar as the sole quantitative metric (highest-authority platform for the NIW narrative) with the rest reframed as qualitative recognition; deleted the SSRN/ResearchGate/ORCID metric cards (kept only Google Scholar, `.impact-cards-row` resized from a 4-col stretch grid to `minmax(280px,420px)` so the single card sits at natural width instead of stretching full-bleed) and the SSRN/ResearchGate/Combined charts (kept only "Google Scholar Citations Over Time", `buildCombinedSeries()` deleted as dead code, `initImpactCharts` simplified to a single-config array); rebuilt "02 Academic Recognition" from the full-bleed dark 3-col card grid into a light bordered vertical list (new `.impact-recognition-list`/`.impact-recog-row` classes, mirroring the existing "04 Academic Presence" row pattern but kept as separate classes so that section stays untouched) — icon left, title+subtitle middle, "Learn more ↗" link right, bottom border on all but the last row; per AskUserQuestion, used the client's exact reviewer-role content (Clarivate™/Taylor & Francis as peer-review roles, new "SSRN Top Papers" item) even though it differs from the site's previous "indexed/published" framing, kept the locked gold/navy palette instead of the mockup's literal Tailwind blue/gray-100, and left the admin Edit Stats modal / historical-data form / D1 schema for SSRN/RG/ORCID completely untouched (public-page-only change); `research-impact.json`'s `recognition` array migrated to a new `id`/`title`/`subtitle`/`url` schema (6 items, all linking to `/#implementation` — the client's requested `/#implementation-recognition` anchor doesn't exist); added a 6th gold-monoline icon (`ssrn_top_papers`); verified locally (no console errors, 6 recognition rows with correct borders/links, single card/chart with no empty grid gaps, clean mobile stacking, sections 03/04 unchanged); 77 tests still green; pushed to `fix/impact-dashboard-restyle` |
-| 2026-12-15 | **US institutional redesign, staging experiment** (branch `experiment/us-institutional-redesign`, **not in production**) — full rebuild of `index.html` from the client's engineering brief; details in the Experiment section. Measured against production: page height 18,145 → 14,182px at 1440 and 35,903 → 23,116px at 390; JDMFID entry from 15,749 → 2,278px and 32,449 → 2,764px from the top; 527 KB of render-blocking script → 0. Fixed on the way: two evidence buttons pointing to `#`, five output boxes showing "—", invisible "Save Year Data" admin button (undefined `--ink`), closed login form reachable with Tab, print losing not-yet-revealed content. **Tests:** 98 green (81 existing unchanged + 17 new in `test/page-guards.test.js`, mutation-checked). **Browser QA** in real Chrome on the deployed site with live data, 79/79: 320–1440px no overflow, console clean, 12 articles / 28 evidence / 11 engagements match the API, both PDFs SHA-256 identical, real triple-click login, keyboard and phone menus, reduced motion, print, all 480 text nodes ≥ 5.4:1. Locally also: layout shift ≤ 0.04 with a 1.2s API delay, API-down messages, chart with sample history, simulated admin session. **Not tested:** real iPhone/Android, Safari, Firefox, and an actual admin login (needs the password). |
+| 2026-12-15 | **US institutional redesign, staging experiment** (branch `experiment/us-institutional-redesign`; approved by the client and shipped 2026-12-19) — full rebuild of `index.html` from the client's engineering brief; details in the Experiment section. Measured against production: page height 18,145 → 14,182px at 1440 and 35,903 → 23,116px at 390; JDMFID entry from 15,749 → 2,278px and 32,449 → 2,764px from the top; 527 KB of render-blocking script → 0. Fixed on the way: two evidence buttons pointing to `#`, five output boxes showing "—", invisible "Save Year Data" admin button (undefined `--ink`), closed login form reachable with Tab, print losing not-yet-revealed content. **Tests:** 98 green (81 existing unchanged + 17 new in `test/page-guards.test.js`, mutation-checked). **Browser QA** in real Chrome on the deployed site with live data, 79/79: 320–1440px no overflow, console clean, 12 articles / 28 evidence / 11 engagements match the API, both PDFs SHA-256 identical, real triple-click login, keyboard and phone menus, reduced motion, print, all 480 text nodes ≥ 5.4:1. Locally also: layout shift ≤ 0.04 with a 1.2s API delay, API-down messages, chart with sample history, simulated admin session. **Not tested:** real iPhone/Android, Safari, Firefox, and an actual admin login (needs the password). |
+| 2026-12-19 | **Institutional redesign shipped to production + "U.S. Research & Impact" rename** — client approved every design choice on staging. Before merging, every visa-petition label was removed from public copy: nav group and phone-menu heading "EB-2 NIW Vision" → "U.S. Research & Impact" ("Vision" dropped, it reads awkwardly after the new label); Proposed Endeavor kicker "National Interest Waiver" → "U.S. Research & Impact"; closing sentence now ends "…benefit to the United States." (the "…required under the National Interest Waiver framework" clause removed); meta description reworded without "NIW-oriented"; internal id `menuNiw` → `menuUsImpact`. Live D1 content, `research-impact.json` and tests had no occurrences. Desktop nav measured at 961–1440px with the longer label: no wrapping, ≥62px clear on both sides. Tests: 100 green (98 + 2 new `public copy` guards, mutation-checked). Verified on staging first, then fast-forwarded `main` and pushed with a one-off push-guard bypass authorized by the client for this release; hook restored byte-identical. Branch deleted afterwards (its preview URL keeps serving the same build). |
