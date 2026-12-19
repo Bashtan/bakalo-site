@@ -67,6 +67,22 @@ describe('wiring', () => {
   });
 });
 
+describe('public copy', () => {
+  test('no visa-petition labels anywhere a visitor or search engine can read', () => {
+    const visible = markup.replace(/<img[^>]+>/g, '');            // markup incl. meta tags, nav, headings, aria-labels
+    const strings = script.match(/`[^`]*`|'[^'\n]*'|"[^"\n]*"/g).join(' ');  // text the script renders
+    for (const label of [/EB-?2/i, /\bNIW\b/, /National Interest Waiver/i]) {
+      expect(visible, String(label)).not.toMatch(label);
+      expect(strings, String(label)).not.toMatch(label);
+    }
+  });
+
+  test('the second nav group is labelled U.S. Research & Impact on desktop and phone', () => {
+    expect(markup).toMatch(/aria-controls="menuUsImpact">U\.S\. Research &amp; Impact </);
+    expect(markup).toContain('<p class="group">U.S. Research &amp; Impact</p>');
+  });
+});
+
 describe('link helpers', () => {
   const grab = re => script.match(re)[0];
   const { isLink, ssrnId, doiId, esc } = new Function(`
